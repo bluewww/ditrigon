@@ -4,12 +4,14 @@
 #include <gtk/gtk.h>
 #include "palette.h"
 
-#define IRC_EXTENDED_MIN 32
+#define IRC_EXTENDED_MIN 16
 #define IRC_DEFAULT 99
 
 /* https://modern.ircdocs.horse/formatting.html#colors-16-98 */
-static const guint32 irc_colors_32_98[] =
+static const guint32 irc_colors_16_98[] =
 {
+	0x470000, 0x472100, 0x474700, 0x324700, 0x004700, 0x00472c, 0x004747, 0x002747,
+	0x000047, 0x2e0047, 0x470047, 0x47002a, 0x740000, 0x743a00, 0x747400, 0x517400,
 	0x007400, 0x007449, 0x007474, 0x004074, 0x000074, 0x4b0074, 0x740074, 0x740045,
 	0xb50000, 0xb56300, 0xb5b500, 0x7db500, 0x00b500, 0x00b571, 0x00b5b5, 0x0063b5,
 	0x0000b5, 0x7500b5, 0xb500b5, 0xb5006b, 0xff0000, 0xff8c00, 0xffff00, 0xb2ff00,
@@ -21,14 +23,14 @@ static const guint32 irc_colors_32_98[] =
 	0xbcbcbc, 0xe2e2e2, 0xffffff
 };
 
-G_STATIC_ASSERT (G_N_ELEMENTS (irc_colors_32_98) == IRC_DEFAULT - IRC_EXTENDED_MIN);
+G_STATIC_ASSERT (G_N_ELEMENTS (irc_colors_16_98) == IRC_DEFAULT - IRC_EXTENDED_MIN);
 
 gboolean
 text_color_to_rgba (int color, GdkRGBA *rgba)
 {
 	if (color >= IRC_EXTENDED_MIN && color < IRC_DEFAULT)
 	{
-		guint32 rgb = irc_colors_32_98[color - IRC_EXTENDED_MIN];
+		guint32 rgb = irc_colors_16_98[color - IRC_EXTENDED_MIN];
 
 		rgba->red = ((rgb >> 16) & 0xff) / 255.0;
 		rgba->green = ((rgb >> 8) & 0xff) / 255.0;
@@ -51,7 +53,7 @@ text_color_to_rgba (int color, GdkRGBA *rgba)
 
 /* Each color is one or two decimal digits. A bare color code resets both. */
 static int
-parse_color (const char *text, gsize len, gsize *pos, int default_color)
+parse_color (const char *text, gsize len, gsize *pos, gboolean theme, int default_color)
 {
 	int number;
 
@@ -64,21 +66,24 @@ parse_color (const char *text, gsize len, gsize *pos, int default_color)
 
 	if (number == IRC_DEFAULT)
 		return default_color;
+	if (theme && number >= IRC_EXTENDED_MIN && number < COL_MARK_FG)
+		return HC_STYLE_THEME_BASE + number;
 	return number;
 }
 
 gsize
 text_color_parse (const char *text, gsize len, gsize index, int *fg, int *bg)
 {
+	gboolean theme = text[index] == THEME_COLOR_CHAR;
 	gsize pos = index + 1;
 
-	*fg = parse_color (text, len, &pos, HC_STYLE_COLOR_DEFAULT_FG);
+	*fg = parse_color (text, len, &pos, theme, HC_STYLE_COLOR_DEFAULT_FG);
 	if (*fg < 0)
 		*bg = -1;
 	else if (pos < len && text[pos] == ',')
 	{
 		pos++;
-		*bg = parse_color (text, len, &pos, HC_STYLE_COLOR_DEFAULT_BG);
+		*bg = parse_color (text, len, &pos, theme, HC_STYLE_COLOR_DEFAULT_BG);
 	}
 	return pos;
 }

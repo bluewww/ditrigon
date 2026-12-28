@@ -219,6 +219,7 @@ strip_color2 (const char *src, int len, char *dst, int flags)
 			rcol = bgcol = 0;
 			switch (*src)
 			{
+			case THEME_COLOR_CHAR:
 			case '\003':			  /*ATTR_COLOR: */
 				if (!(flags & STRIP_COLOR)) goto pass_char;
 				rcol = 2;
@@ -253,7 +254,7 @@ strip_hidden_attribute (char *src, char *dst)
 	int len = 0;
 	while (*src != '\000')
 	{
-		if (*src != HIDDEN_CHAR)
+		if (*src != HIDDEN_CHAR && *src != THEME_COLOR_CHAR)
 		{
 			*dst++ = *src;
 			len++;

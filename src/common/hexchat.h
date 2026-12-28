@@ -66,6 +66,10 @@
 #define CHANLEN		300
 #define PDIWORDS	32
 #define USERNAMELEN 10
+/* Event templates and generated nicknames use the same color syntax as
+ * IRC (\003), but slots 16-31 come from the theme. Keep the distinction
+ * in scrollback and strip this internal marker from incoming arguments. */
+#define THEME_COLOR_CHAR '\005'
 #define HIDDEN_CHAR	8			/* invisible character for xtext */
 
 struct nbexec

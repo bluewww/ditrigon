@@ -1993,6 +1993,7 @@ xtext_render_formatted_stateful (GtkTextBuffer *buf, GtkTextIter *iter, const ch
 			seg_start = i;
 			continue;
 		}
+		case THEME_COLOR_CHAR:
 		case HC_IRC_CTRL_COLOR:
 		{
 			if (i > seg_start)
