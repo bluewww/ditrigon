@@ -143,9 +143,7 @@ if get_option('plugin')
   subdir('plugins')
 endif
 
-if get_option('fuzz-tests')
-  subdir('tests')
-endif
+subdir('tests')
 
 doxygen = find_program('doxygen', required: get_option('docs'))
 if doxygen.found()
