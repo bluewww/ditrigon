@@ -23,6 +23,14 @@ else
       timeout: 180,
     )
 
+    test('IRCv3 Echo Message Regression', python3,
+      args: [files('echo_message_regression.py'), ditrigon_gtk4_exe],
+      depends: [ditrigon_gtk4_exe],
+      suite: ['fuzz'],
+      is_parallel: false,
+      timeout: 90,
+    )
+
     utf8_regression_script = files('parser_utf8_truncation_regression.py')
     test('Parser UTF-8 Truncation Regression', python3,
       args: [utf8_regression_script, ditrigon_gtk4_exe],
