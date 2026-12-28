@@ -41,6 +41,14 @@ extern HcColor16 colors[];
 #define COL_SPELL 41
 #define MAX_COL 41
 
+/* Keep theme slots outside the range of two-digit IRC color codes. */
+#define HC_STYLE_THEME_BASE 100
+#define HC_STYLE_COLOR_DEFAULT_FG (HC_STYLE_THEME_BASE + COL_FG)
+#define HC_STYLE_COLOR_DEFAULT_BG (HC_STYLE_THEME_BASE + COL_BG)
+
+gsize text_color_parse (const char *text, gsize len, gsize index, int *fg, int *bg);
+gboolean text_color_to_rgba (int color, GdkRGBA *rgba);
+
 void palette_alloc (GtkWidget *widget);
 void palette_load (void);
 void palette_save (void);
