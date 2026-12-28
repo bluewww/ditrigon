@@ -1725,10 +1725,16 @@ load_text_events ()
 	pevent_make_pntevts ();
 }
 
+static gboolean
+color_event_nick (int index)
+{
+	return prefs.hex_text_color_nicks && (index == XP_TE_CHANACTION || index == XP_TE_CHANMSG);
+}
+
 /*
 	CL: format_event now handles filtering of arguments:
 	1) if prefs.hex_text_stripcolor_msg is set, filter all style control codes from arguments
-	2) always strip \010 (ATTR_HIDDEN) from arguments: it is only for use in the format string itself
+	2) strip internal formatting markers from arguments
 */
 #define ARG_FLAG(argn) (1 << (argn))
 
@@ -1785,6 +1791,9 @@ format_event (session *sess, int index, char **args, char *o, gsize sizeofo, uns
 					ar[sizeofo - oi - 4] = 0;	/* Avoid buffer overflow */
 				if (stripcolor_args & ARG_FLAG(a + 1)) len = strip_color2 (ar, -1, &o[oi], STRIP_ALL);
 				else len = strip_hidden_attribute (ar, &o[oi]);
+				/* Plugins receive ordinary IRC colors. Only the generated nick prefix is themed. */
+				if (a == 0 && color_event_nick (index) && len && o[oi] == '\003')
+					o[oi] = THEME_COLOR_CHAR;
 				oi += len;
 			}
 			break;
@@ -1840,7 +1849,8 @@ pevt_build_string (const char *input, char **output, int *max_arg)
 		d = i[ii++];
 		if (d != '$')
 		{
-			o[oi++] = d;
+			/* Keep template colors distinct from IRC colors in substituted arguments. */
+			o[oi++] = d == '\003' ? THEME_COLOR_CHAR : d;
 			continue;
 		}
 		if (i[ii] == '$')
@@ -2039,7 +2049,7 @@ text_emit (int index, session *sess, char *a, char *b, char *c, char *d,
 	unsigned int stripcolor_args = (chanopt_is_set (prefs.hex_text_stripcolor_msg, sess->text_strip) ? 0xFFFFFFFF : 0);
 	char tbuf[NICKLEN + 4];
 
-	if (a != NULL && prefs.hex_text_color_nicks && (index == XP_TE_CHANACTION || index == XP_TE_CHANMSG))
+	if (a != NULL && color_event_nick (index))
 	{
 		g_snprintf (tbuf, sizeof (tbuf), "\003%d%s", text_color_of (a), a);
 		a = tbuf;

@@ -2444,6 +2444,7 @@ gtk_xtext_strip_color (unsigned char *text, int len, unsigned char *outbuf,
 			rcol = bgcol = 0;
 			switch (*text)
 			{
+			case THEME_COLOR_CHAR:
 			case ATTR_COLOR:
 				xtext_do_chunk (&c);
 				rcol = 2;
@@ -2997,6 +2998,7 @@ gtk_xtext_render_str (GtkXText * xtext, int y, textentry * ent,
 				j = 0;
 				gtk_xtext_reset (xtext, mark, !xtext->in_hilight);
 				break;
+			case THEME_COLOR_CHAR:
 			case ATTR_COLOR:
 				RENDER_FLUSH;
 				xtext->parsing_color = TRUE;
@@ -3201,6 +3203,7 @@ find_next_wrap (GtkXText * xtext, textentry * ent, unsigned char *str,
 			rcol = bgcol = 0;
 			switch (*str)
 			{
+			case THEME_COLOR_CHAR:
 			case ATTR_COLOR:
 				rcol = 2;
 			case ATTR_BEEP:

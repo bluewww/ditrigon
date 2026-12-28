@@ -57,12 +57,6 @@ typedef struct
 #define HC_PREFIX_MAX_WORDS 2
 #define HC_PREFIX_TWO_WORD_MAX_CHARS 16
 #define HC_SPACE_WIDTH_FALLBACK_PX 6
-#define HC_IRC_COLOR_COUNT 32
-#define HC_IRC_COLOR_EXT_MIN 32
-#define HC_IRC_COLOR_MAX 98
-#define HC_IRC_COLOR_DEFAULT 99
-#define HC_STYLE_COLOR_DEFAULT_FG 100
-#define HC_STYLE_COLOR_DEFAULT_BG 101
 #define HC_COLOR_KEY_MASK G_MAXUINT8
 #define HC_ASCII_PRINTABLE_MIN ((unsigned char) ' ')
 #define HC_UTF8_LEAD_MIN 128
@@ -76,19 +70,6 @@ typedef struct
 #define HC_IRC_CTRL_REVERSE ((unsigned char) '\x16')
 #define HC_IRC_CTRL_ITALIC ((unsigned char) '\x1d')
 #define HC_IRC_CTRL_UNDERLINE ((unsigned char) '\x1f')
-
-static const guint32 hc_irc_colors_32_98[] =
-{
-	0x007400, 0x007449, 0x007474, 0x004074, 0x000074, 0x4b0074, 0x740074, 0x740045,
-	0xb50000, 0xb56300, 0xb5b500, 0x7db500, 0x00b500, 0x00b571, 0x00b5b5, 0x0063b5,
-	0x0000b5, 0x7500b5, 0xb500b5, 0xb5006b, 0xff0000, 0xff8c00, 0xffff00, 0xb2ff00,
-	0x00ff00, 0x00ffa0, 0x00ffff, 0x008cff, 0x0000ff, 0xa500ff, 0xff00ff, 0xff0098,
-	0xff5959, 0xffb459, 0xffff71, 0xcfff60, 0x6fff6f, 0x65ffc9, 0x6dffff, 0x59b4ff,
-	0x5959ff, 0xc459ff, 0xff66ff, 0xff59bc, 0xff9c9c, 0xffd39c, 0xffff9c, 0xe2ff9c,
-	0x9cff9c, 0x9cffdb, 0x9cffff, 0x9cd3ff, 0x9c9cff, 0xdc9cff, 0xff9cff, 0xff94d3,
-	0x000000, 0x131313, 0x282828, 0x363636, 0x4d4d4d, 0x656565, 0x818181, 0x9f9f9f,
-	0xbcbcbc, 0xe2e2e2, 0xffffff
-};
 
 static GHashTable *session_states;
 static GHashTable *color_tags;
@@ -126,11 +107,7 @@ static GtkWidget *xtext_scroll_to_end_view;
 static session *xtext_scroll_to_end_replay_session;
 
 static void xtext_render_raw_append (GtkTextBuffer *buf, const char *raw);
-static gboolean xtext_parse_color_number (const char *text, gsize len, gsize *index, int *value);
 static void xtext_tabs_to_spaces (char *text);
-static void xtext_palette_color_to_rgba (int color_index, GdkRGBA *rgba);
-static gboolean xtext_irc_color_to_rgba (int color_index, GdkRGBA *rgba);
-static gboolean xtext_style_color_to_rgba (int style_color, GdkRGBA *rgba);
 static GtkTextBuffer *xtext_create_buffer_with_marks (void);
 static void xtext_setup_view_controllers (GtkWidget *view);
 static void session_widget_free (gpointer data);
@@ -158,8 +135,6 @@ static void xtext_render_line_columns (GtkTextBuffer *buf, GtkTextIter *iter,
 static void xtext_apply_line_hanging_tag (GtkTextBuffer *buf, GtkTextIter *iter,
 	GtkTextMark *line_start_mark, gboolean append_newline, gboolean has_columns);
 static void xtext_style_toggle (unsigned char ch, HcTextStyle *style);
-static gsize xtext_style_parse_color (const char *text, gsize len, gsize index,
-	HcTextStyle *style);
 static gsize xtext_style_skip_hex_color (const char *text, gsize len, gsize index,
 	HcTextStyle *style);
 
@@ -1455,74 +1430,9 @@ xtext_create_shared_tag_table (void)
 		NULL);
 	tag_font = xtext_create_tag_in_table (shared_tag_table, "hc-font", NULL);
 
-	xtext_palette_color_to_rgba (COL_FG, &stamp_rgba);
+	text_color_to_rgba (HC_STYLE_COLOR_DEFAULT_FG, &stamp_rgba);
 	tag_stamp = xtext_create_tag_in_table (shared_tag_table, "hc-stamp",
 		"foreground-rgba", &stamp_rgba, NULL);
-}
-
-static void
-xtext_palette_color_to_rgba (int color_index, GdkRGBA *rgba)
-{
-	int idx;
-
-	idx = color_index;
-	if (idx < 0)
-		idx = 0;
-	else if (idx > MAX_COL)
-		idx = MAX_COL;
-
-	rgba->red = ((double) colors[idx].red) / 65535.0;
-	rgba->green = ((double) colors[idx].green) / 65535.0;
-	rgba->blue = ((double) colors[idx].blue) / 65535.0;
-	rgba->alpha = 1.0;
-}
-
-static gboolean
-xtext_irc_color_to_rgba (int color_index, GdkRGBA *rgba)
-{
-	int idx;
-	guint32 rgb;
-
-	if (!rgba || color_index < 0 || color_index > HC_IRC_COLOR_MAX)
-		return FALSE;
-
-	if (color_index < HC_IRC_COLOR_COUNT)
-	{
-		xtext_palette_color_to_rgba (color_index, rgba);
-		return TRUE;
-	}
-
-	idx = color_index - HC_IRC_COLOR_EXT_MIN;
-	if (idx < 0 || idx >= (int) G_N_ELEMENTS (hc_irc_colors_32_98))
-		return FALSE;
-
-	rgb = hc_irc_colors_32_98[idx];
-	rgba->red = ((double) ((rgb >> 16) & 0xff)) / 255.0;
-	rgba->green = ((double) ((rgb >> 8) & 0xff)) / 255.0;
-	rgba->blue = ((double) (rgb & 0xff)) / 255.0;
-	rgba->alpha = 1.0;
-
-	return TRUE;
-}
-
-static gboolean
-xtext_style_color_to_rgba (int style_color, GdkRGBA *rgba)
-{
-	if (!rgba || style_color < 0)
-		return FALSE;
-
-	if (style_color == HC_STYLE_COLOR_DEFAULT_FG)
-	{
-		xtext_palette_color_to_rgba (COL_FG, rgba);
-		return TRUE;
-	}
-	if (style_color == HC_STYLE_COLOR_DEFAULT_BG)
-	{
-		xtext_palette_color_to_rgba (COL_BG, rgba);
-		return TRUE;
-	}
-
-	return xtext_irc_color_to_rgba (style_color, rgba);
 }
 
 static void
@@ -1560,13 +1470,13 @@ xtext_get_color_tag (int fg, int bg)
 	if (fg >= 0)
 	{
 		GdkRGBA rgba;
-		if (xtext_style_color_to_rgba (fg, &rgba))
+		if (text_color_to_rgba (fg, &rgba))
 			g_object_set (tag, "foreground-rgba", &rgba, NULL);
 	}
 	if (bg >= 0)
 	{
 		GdkRGBA rgba;
-		if (xtext_style_color_to_rgba (bg, &rgba))
+		if (text_color_to_rgba (bg, &rgba))
 			g_object_set (tag, "background-rgba", &rgba, NULL);
 	}
 
@@ -2031,37 +1941,6 @@ xtext_style_toggle (unsigned char ch, HcTextStyle *style)
 }
 
 static gsize
-xtext_style_parse_color (const char *text, gsize len, gsize index, HcTextStyle *style)
-{
-	int fg;
-	int bg;
-	gsize j;
-
-	if (!text || !style)
-		return index + 1;
-
-	j = index + 1;
-	if (!xtext_parse_color_number (text, len, &j, &fg))
-	{
-		style->fg = -1;
-		style->bg = -1;
-		return j;
-	}
-
-	style->fg = (fg == HC_IRC_COLOR_DEFAULT) ? HC_STYLE_COLOR_DEFAULT_FG : fg;
-	if (j < len && text[j] == ',')
-	{
-		j++;
-		if (xtext_parse_color_number (text, len, &j, &bg))
-			style->bg = (bg == HC_IRC_COLOR_DEFAULT) ? HC_STYLE_COLOR_DEFAULT_BG : bg;
-		else
-			style->bg = -1;
-	}
-
-	return j;
-}
-
-static gsize
 xtext_style_skip_hex_color (const char *text, gsize len, gsize index, HcTextStyle *style)
 {
 	gsize j;
@@ -2077,32 +1956,6 @@ xtext_style_skip_hex_color (const char *text, gsize len, gsize index, HcTextStyl
 	style->bg = -1;
 
 	return j;
-}
-
-static gboolean
-xtext_parse_color_number (const char *text, gsize len, gsize *index, int *value)
-{
-	int number;
-	int digits;
-	gsize i;
-
-	number = 0;
-	digits = 0;
-	i = *index;
-
-	while (i < len && digits < 2 && g_ascii_isdigit (text[i]))
-	{
-		number = (number * 10) + (text[i] - '0');
-		i++;
-		digits++;
-	}
-
-	if (digits == 0)
-		return FALSE;
-
-	*index = i;
-	*value = number;
-	return TRUE;
 }
 
 static void
@@ -2140,11 +1993,12 @@ xtext_render_formatted_stateful (GtkTextBuffer *buf, GtkTextIter *iter, const ch
 			seg_start = i;
 			continue;
 		}
+		case THEME_COLOR_CHAR:
 		case HC_IRC_CTRL_COLOR:
 		{
 			if (i > seg_start)
 				xtext_insert_segment (buf, iter, text + seg_start, i - seg_start, &style, layout_tag);
-			i = xtext_style_parse_color (text, len, i, &style);
+			i = text_color_parse (text, len, i, &style.fg, &style.bg);
 			seg_start = i;
 			continue;
 		}

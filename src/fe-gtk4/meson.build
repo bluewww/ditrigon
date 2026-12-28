@@ -26,6 +26,7 @@ ditrigon_gtk4_sources = [
   'sexy-iso-codes.c',
   'sexy-spell-entry.c',
   'setup.c',
+  'text-color.c',
   'textgui.c',
   'urlgrab.c',
   'userlistgui.c',

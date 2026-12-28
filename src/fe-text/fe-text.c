@@ -156,6 +156,7 @@ fe_print_text (struct session *sess, char *text, time_t stamp,
 		}
 		switch (text[i])
 		{
+		case THEME_COLOR_CHAR:
 		case 3:
 			i++;
 			if (!isdigit (text[i]))
