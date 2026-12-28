@@ -3169,9 +3169,10 @@ cmd_query (struct session *sess, char *tbuf, char *word[], char *word_eol[])
 			while ((split_text = split_up_text (sess, msg + offset, cmd_length, split_text)))
 			{
 				sess->server->p_message (sess->server, nick, split_text);
-				inbound_chanmsg (nick_sess->server, nick_sess, nick_sess->channel,
-								 nick_sess->server->nick, split_text, TRUE, FALSE,
-								 &no_tags);
+				if (!sess->server->have_echo_message)
+					inbound_chanmsg (nick_sess->server, nick_sess, nick_sess->channel,
+									 nick_sess->server->nick, split_text, TRUE, FALSE,
+									 &no_tags);
 
 				if (*split_text)
 					offset += strlen(split_text);
@@ -3179,9 +3180,10 @@ cmd_query (struct session *sess, char *tbuf, char *word[], char *word_eol[])
 				g_free (split_text);
 			}
 			sess->server->p_message (sess->server, nick, msg + offset);
-			inbound_chanmsg (nick_sess->server, nick_sess, nick_sess->channel,
-							 nick_sess->server->nick, msg + offset, TRUE, FALSE,
-							 &no_tags);
+			if (!sess->server->have_echo_message)
+				inbound_chanmsg (nick_sess->server, nick_sess, nick_sess->channel,
+								 nick_sess->server->nick, msg + offset, TRUE, FALSE,
+								 &no_tags);
 		}
 
 		return TRUE;
@@ -4700,8 +4702,9 @@ handle_say (session *sess, char *text, int check_spch)
 
 		while ((split_text = split_up_text (sess, text + offset, cmd_length, split_text)))
 		{
-			inbound_chanmsg (sess->server, sess, sess->channel, sess->server->nick,
-								  split_text, TRUE, FALSE, &no_tags);
+			if (!sess->server->have_echo_message)
+				inbound_chanmsg (sess->server, sess, sess->channel, sess->server->nick,
+									  split_text, TRUE, FALSE, &no_tags);
 			sess->server->p_message (sess->server, sess->channel, split_text);
 			
 			if (*split_text)
@@ -4710,8 +4713,9 @@ handle_say (session *sess, char *text, int check_spch)
 			g_free (split_text);
 		}
 
-		inbound_chanmsg (sess->server, sess, sess->channel, sess->server->nick,
-							  text + offset, TRUE, FALSE, &no_tags);
+		if (!sess->server->have_echo_message)
+			inbound_chanmsg (sess->server, sess, sess->channel, sess->server->nick,
+								  text + offset, TRUE, FALSE, &no_tags);
 		sess->server->p_message (sess->server, sess->channel, text + offset);
 	} else
 	{
