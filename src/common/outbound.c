@@ -2852,7 +2852,7 @@ cmd_msg (struct session *sess, char *tbuf, char *word[], char *word_eol[])
 {
 	char *nick = word[2];
 	char *msg = word_eol[3];
-	struct session *newsess;
+	message_tags_data no_tags = MESSAGE_TAGS_DATA_INIT;
 	char *split_text = NULL;
 	int cmd_length = 13; /* " PRIVMSG ", " ", :, \r, \n */
 	int offset = 0;
@@ -2878,6 +2878,7 @@ cmd_msg (struct session *sess, char *tbuf, char *word[], char *word_eol[])
 					EMIT_SIGNAL (XP_TE_NODCC, sess, NULL, NULL, NULL, NULL, 0);
 					return TRUE;
 				}
+				inbound_own_msg (sess, nick, msg, &no_tags);
 			} else
 			{
 				if (!sess->server->connected)
@@ -2889,51 +2890,19 @@ cmd_msg (struct session *sess, char *tbuf, char *word[], char *word_eol[])
 				while ((split_text = split_up_text (sess, msg + offset, cmd_length, split_text)))
 				{
 					sess->server->p_message (sess->server, nick, split_text);
+					if (!sess->server->have_echo_message)
+						inbound_own_msg (sess, nick, split_text, &no_tags);
 
 					if (*split_text)
 						offset += strlen(split_text);
 
 					g_free (split_text);
+					if (!is_session (sess))
+						return TRUE;
 				}
 				sess->server->p_message (sess->server, nick, msg + offset);
-				offset = 0;
-			}
-			newsess = find_dialog (sess->server, nick);
-			if (!newsess)
-				newsess = find_channel (sess->server, nick);
-			if (newsess)
-			{
-				message_tags_data no_tags = MESSAGE_TAGS_DATA_INIT;
-
-				while ((split_text = split_up_text (sess, msg + offset, cmd_length, split_text)))
-				{
-					if (!newsess->server->have_echo_message)
-						inbound_chanmsg (newsess->server, NULL, newsess->channel,
-											  newsess->server->nick, split_text, TRUE, FALSE,
-											  &no_tags);
-
-					if (*split_text)
-						offset += strlen(split_text);
-
-					g_free (split_text);
-				}
-				if (!newsess->server->have_echo_message)
-					inbound_chanmsg (newsess->server, NULL, newsess->channel,
-										  newsess->server->nick, msg + offset, TRUE, FALSE,
-										  &no_tags);
-			}
-			else
-			{
-				/* mask out passwords */
-				if (g_ascii_strcasecmp (nick, "nickserv") == 0)
-				{
-					if (g_ascii_strncasecmp (msg, "identify ", 9) == 0)
-						msg = "identify ****";
-					else if (g_ascii_strncasecmp (msg, "ghost ", 6) == 0)
-						msg = "ghost ****";
-				}
-
-				EMIT_SIGNAL (XP_TE_MSGSEND, sess, nick, msg, NULL, NULL, 0);
+				if (!sess->server->have_echo_message)
+					inbound_own_msg (sess, nick, msg + offset, &no_tags);
 			}
 
 			return TRUE;
@@ -3169,9 +3138,10 @@ cmd_query (struct session *sess, char *tbuf, char *word[], char *word_eol[])
 			while ((split_text = split_up_text (sess, msg + offset, cmd_length, split_text)))
 			{
 				sess->server->p_message (sess->server, nick, split_text);
-				inbound_chanmsg (nick_sess->server, nick_sess, nick_sess->channel,
-								 nick_sess->server->nick, split_text, TRUE, FALSE,
-								 &no_tags);
+				if (!sess->server->have_echo_message)
+					inbound_chanmsg (nick_sess->server, nick_sess, nick_sess->channel,
+									 nick_sess->server->nick, split_text, TRUE, FALSE,
+									 &no_tags);
 
 				if (*split_text)
 					offset += strlen(split_text);
@@ -3179,9 +3149,10 @@ cmd_query (struct session *sess, char *tbuf, char *word[], char *word_eol[])
 				g_free (split_text);
 			}
 			sess->server->p_message (sess->server, nick, msg + offset);
-			inbound_chanmsg (nick_sess->server, nick_sess, nick_sess->channel,
-							 nick_sess->server->nick, msg + offset, TRUE, FALSE,
-							 &no_tags);
+			if (!sess->server->have_echo_message)
+				inbound_chanmsg (nick_sess->server, nick_sess, nick_sess->channel,
+								 nick_sess->server->nick, msg + offset, TRUE, FALSE,
+								 &no_tags);
 		}
 
 		return TRUE;
@@ -4700,8 +4671,9 @@ handle_say (session *sess, char *text, int check_spch)
 
 		while ((split_text = split_up_text (sess, text + offset, cmd_length, split_text)))
 		{
-			inbound_chanmsg (sess->server, sess, sess->channel, sess->server->nick,
-								  split_text, TRUE, FALSE, &no_tags);
+			if (!sess->server->have_echo_message)
+				inbound_chanmsg (sess->server, sess, sess->channel, sess->server->nick,
+									  split_text, TRUE, FALSE, &no_tags);
 			sess->server->p_message (sess->server, sess->channel, split_text);
 			
 			if (*split_text)
@@ -4710,8 +4682,9 @@ handle_say (session *sess, char *text, int check_spch)
 			g_free (split_text);
 		}
 
-		inbound_chanmsg (sess->server, sess, sess->channel, sess->server->nick,
-							  text + offset, TRUE, FALSE, &no_tags);
+		if (!sess->server->have_echo_message)
+			inbound_chanmsg (sess->server, sess, sess->channel, sess->server->nick,
+								  text + offset, TRUE, FALSE, &no_tags);
 		sess->server->p_message (sess->server, sess->channel, text + offset);
 	} else
 	{
