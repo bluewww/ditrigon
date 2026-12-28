@@ -414,6 +414,27 @@ inbound_action (session *sess, char *chan, char *from, char *ip, char *text,
 									  tags_data->timestamp);
 }
 
+/* An echo has our nick as the sender, so route it by destination. */
+void
+inbound_own_msg (session *sess, char *target, char *text, const message_tags_data *tags_data)
+{
+	server *serv = sess->server;
+	session *dest = is_channel (serv, target) ? find_channel (serv, target) : find_dialog (serv, target);
+
+	if (!g_ascii_strcasecmp (target, "nickserv"))
+	{
+		if (!g_ascii_strncasecmp (text, "identify ", 9))
+			text = "identify ****";
+		else if (!g_ascii_strncasecmp (text, "ghost ", 6))
+			text = "ghost ****";
+	}
+
+	if (dest)
+		inbound_chanmsg (serv, dest, target, serv->nick, text, TRUE, FALSE, tags_data);
+	else
+		EMIT_SIGNAL_TIMESTAMP (XP_TE_MSGSEND, sess, target, text, NULL, NULL, 0, tags_data->timestamp);
+}
+
 void
 inbound_chanmsg (server *serv, session *sess, char *chan, char *from, 
 					  char *text, char fromme, int id, 
@@ -1685,6 +1706,8 @@ inbound_toggle_caps (server *serv, const char *extensions_str, gboolean enable)
 			serv->have_message_tags = enable;
 		else if (!strcmp (extension, "echo-message"))
 			serv->have_echo_message = enable;
+		else if (!strcmp (extension, "-echo-message"))
+			serv->have_echo_message = FALSE;
 		else if (!strcmp (extension, "sasl"))
 		{
 			serv->have_sasl = enable;

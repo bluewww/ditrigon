@@ -1275,6 +1275,14 @@ process_named_msg (session *sess, char *type, char *word[], char *word_eol[],
 				}
 #endif
 
+				if (serv->have_echo_message && !serv->p_cmp (nick, serv->nick))
+				{
+					if (*text != '\001')
+						EMIT_SIGNAL_TIMESTAMP (XP_TE_NOTICESEND, sess, word[3], text, NULL, NULL,
+													 0, tags_data->timestamp);
+					return;
+				}
+
 				if (!ignore_check (word[1], IG_NOTI))
 					inbound_notice (serv, word[3], nick, text, ip, tags_data->identified, tags_data);
 			}
@@ -1283,6 +1291,7 @@ process_named_msg (session *sess, char *type, char *word[], char *word_eol[],
 		case WORDL('P','R','I','V'):
 			{
 				char *to = word[3];
+				gboolean echo = serv->have_echo_message && !serv->p_cmp (nick, serv->nick);
 				int len;
 				if (*to)
 				{
@@ -1304,6 +1313,19 @@ process_named_msg (session *sess, char *type, char *word[], char *word_eol[],
 							text[len - 1] = 0;
 						}
 						text++;
+						/* Display our actions, but never reply to our own CTCP requests. */
+						if (echo)
+						{
+							session *dest;
+
+							if (g_ascii_strncasecmp (text, "ACTION ", 7))
+								return;
+
+							dest = is_channel (serv, to) ? find_channel (serv, to) : find_dialog (serv, to);
+							inbound_action (dest ? dest : sess, to, nick, ip, text + 7, TRUE,
+												 tags_data->identified, tags_data);
+							return;
+						}
 						if (g_ascii_strncasecmp (text, "ACTION", 6) != 0)
 							flood_check (nick, ip, serv, sess, 0);
 						if (g_ascii_strncasecmp (text, "DCC ", 4) == 0)
@@ -1331,6 +1353,9 @@ process_named_msg (session *sess, char *type, char *word[], char *word_eol[],
 
 						/* Note word will be invalid beyond this scope */
 						g_free (new_pdibuf);
+					} else if (echo)
+					{
+						inbound_own_msg (sess, to, text, tags_data);
 					} else
 					{
 						if (is_channel (serv, to))
