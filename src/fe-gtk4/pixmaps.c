@@ -134,7 +134,7 @@ pixmaps_init (void)
 	pix_tree_util = load_pixmap ("tree_util");
 
 	pix_book = gdk_pixbuf_new_from_resource ("/icons/book.png", NULL);
-	pix_hexchat = load_pixmap ("hexchat");
+	pix_hexchat = load_pixmap ("ditrigon");
 }
 
 static void
