@@ -20,7 +20,7 @@ python3_source = custom_target('python-bindings',
 )
 
 install_data(['_hexchat.py', 'hexchat.py', 'xchat.py'],
-  install_dir: join_paths(get_option('libdir'), 'hexchat/python')
+  install_dir: join_paths(ditrigon_libdir, 'python')
 )
 
 shared_module('python', python3_source,

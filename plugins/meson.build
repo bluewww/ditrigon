@@ -1,5 +1,3 @@
-plugindir = join_paths(get_option('libdir'), 'ditrigon/plugins')
-
 if get_option('with-checksum')
   subdir('checksum')
 endif
