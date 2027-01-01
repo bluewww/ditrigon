@@ -2032,8 +2032,8 @@ fe_serverlist_open (session *sess)
 	width = netlist_win_width > 0 ? netlist_win_width : 760;
 	height = netlist_win_height > 0 ? netlist_win_height : 700;
 	gtk_window_set_default_size (GTK_WINDOW (serverlist_win), width, height);
-	if (main_window)
-		gtk_window_set_transient_for (GTK_WINDOW (serverlist_win), GTK_WINDOW (main_window));
+	fe_gtk4_create_main_window ();
+	gtk_window_set_transient_for (GTK_WINDOW (serverlist_win), GTK_WINDOW (main_window));
 
 	gtk_editable_set_text (GTK_EDITABLE (entry_nick1), prefs.hex_irc_nick1);
 	gtk_editable_set_text (GTK_EDITABLE (entry_nick2), prefs.hex_irc_nick2);

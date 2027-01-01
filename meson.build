@@ -52,9 +52,9 @@ config_h.set('GDK_PIXBUF_DISABLE_SINGLE_INCLUDES', true)
 config_h.set('HAVE_MEMRCHR', cc.has_function('memrchr'))
 config_h.set('HAVE_STRINGS_H', cc.has_header('strings.h'))
 
-config_h.set_quoted('HEXCHATLIBDIR',
-  join_paths(get_option('prefix'), get_option('libdir'), 'ditrigon/plugins')
-)
+ditrigon_libdir = join_paths(get_option('libdir'), meson.project_name())
+plugindir = join_paths(ditrigon_libdir, 'plugins')
+config_h.set_quoted('HEXCHATLIBDIR', join_paths(get_option('prefix'), plugindir))
 
 if libssl_dep.found()
   config_h.set('HAVE_X509_GET_SIGNATURE_NID',

@@ -73,7 +73,8 @@ endif
 
 if get_option('plugin')
   common_deps += libgmodule_dep
-  install_headers('hexchat-plugin.h')
+  plugin_includedir = join_paths(get_option('includedir'), meson.project_name())
+  install_headers('hexchat-plugin.h', install_dir: plugin_includedir)
 endif
 
 hexchat_common = static_library('hexchatcommon',
